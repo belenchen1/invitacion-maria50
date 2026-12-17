@@ -955,24 +955,14 @@
   // Grupos actualmente mostrados (para refrescar la tarjeta tras cada cambio)
   let currentGroups = [];
 
-  // Link "Agregar al calendario" (.ics universal: Google, Apple, Outlook).
+  // Link "Agregar al calendario": abre Google Calendar con el evento pre-cargado
+  // (una página donde solo hay que tocar "Guardar"), sin descargar ningún archivo.
   // 30/01/2027 21:00 → 31/01/2027 05:00 (ART, UTC-3), expresado en UTC.
-  const CAL_HREF = (function () {
-    const ics = [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Emilia 50//RSVP//ES', 'CALSCALE:GREGORIAN',
-      'BEGIN:VEVENT',
-      'UID:emilia-50-2027@invitacion',
-      'DTSTAMP:20270101T000000Z',
-      'DTSTART:20270131T000000Z',
-      'DTEND:20270131T080000Z',
-      'SUMMARY:Fiesta de 50 · Emilia',
-      'LOCATION:Club del Progreso\\, Calle 25 N° 523\\, Mercedes\\, Buenos Aires',
-      'DESCRIPTION:¡Te esperamos para festejar los 50 de Emilia!',
-      'END:VEVENT', 'END:VCALENDAR'
-    ].join('\r\n');
-    try { return URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); }
-    catch (e) { return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics); }
-  })();
+  const CAL_HREF = 'https://calendar.google.com/calendar/render?action=TEMPLATE'
+    + '&text=' + encodeURIComponent('Fiesta de 50 · Emilia')
+    + '&dates=20270131T000000Z/20270131T080000Z'
+    + '&details=' + encodeURIComponent('¡Te esperamos para festejar los 50 de Emilia!')
+    + '&location=' + encodeURIComponent('Club del Progreso, Calle 25 N° 523, Mercedes, Buenos Aires');
 
   function normalize(str) {
     return str.toLowerCase()
@@ -1087,7 +1077,7 @@
           doneMark('yes') +
           '<h3 class="rsvp-done-title">¡Listo! Te esperamos.</h3>' +
           '<p class="rsvp-done-sub">Nos vemos el sábado 30 de enero a las 21 hs.</p>' +
-          '<a class="rsvp-cal" href="' + CAL_HREF + '" download="fiesta-emilia-50.ics">Agregar al calendario</a>' +
+          '<a class="rsvp-cal" href="' + CAL_HREF + '" target="_blank" rel="noopener">Agregar al calendario</a>' +
           '<button class="rsvp-change" onclick="backToCard()">← Volver y editar mi respuesta</button>' +
         '</div>';
     } else {
