@@ -565,11 +565,13 @@
 
     .rsvp-hint:empty { margin: 0; }
     .rsvp-hint {
-      margin-top: 20px;
-      font-size: 12px;
+      margin-top: 22px;
+      font-size: 14px;
       color: var(--muted);
-      line-height: 1.7;
+      line-height: 2;
     }
+    .rsvp-hint strong { color: var(--dark); letter-spacing: .02em; }
+    .rsvp-hint b { color: var(--gold); }
 
     /* ── FOOTER ── */
     footer {
@@ -832,7 +834,12 @@
         aria-label="Buscar nombre en la lista de invitados"
       >
       <div class="results-list" id="results-list" role="list"></div>
-      <p class="rsvp-hint" id="rsvp-hint"></p>
+      <p class="rsvp-hint" id="rsvp-hint">
+        <strong>Cómo confirmar:</strong><br>
+        1 · Escribí tu nombre o apellido en el recuadro de arriba.<br>
+        2 · Tocá <b>✓</b> si venís o <b>✕</b> si no (uno por persona).<br>
+        3 · Tocá <b>«Listo»</b> para guardar tu respuesta.
+      </p>
     </div>
   </div>
 </section>
