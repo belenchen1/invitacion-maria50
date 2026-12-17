@@ -373,21 +373,6 @@
       margin-top: 12px;
     }
 
-    .guest-card {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 16px 20px;
-      border: 1px solid var(--border);
-      background: #fff;
-      border-radius: 1px;
-      transition: border-color .2s, box-shadow .2s;
-      text-align: left;
-    }
-    .guest-card:hover          { border-color: var(--gold); box-shadow: 0 2px 16px rgba(196,154,69,.09); }
-    .guest-card.is-confirmed   { border-color: var(--green); background: #f7fbf8; }
-
     .guest-name {
       font-family: 'Cormorant Garamond', serif;
       font-size: 21px;
@@ -395,52 +380,130 @@
       flex: 1;
     }
 
-    .card-actions {
-      display: flex;
-      gap: 6px;
-      flex-shrink: 0;
+    /* Bloque de grupo/familia */
+    .group-block {
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 1px;
+      padding: 4px 20px 20px;
+      margin-bottom: 10px;
+      text-align: left;
+      transition: border-color .2s, box-shadow .2s;
     }
+    .group-block:hover { border-color: var(--gold); box-shadow: 0 2px 16px rgba(196,154,69,.09); }
 
-    .confirm-btn, .decline-btn {
+    .group-label {
       font-family: 'Jost', sans-serif;
-      font-size: 9px;
+      font-size: 10px;
       letter-spacing: .22em;
       text-transform: uppercase;
-      padding: 11px 18px;
+      color: var(--muted);
+      padding: 16px 0 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .member-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+      transition: opacity .2s;
+    }
+    .member-row:last-of-type { border-bottom: none; }
+    .member-row.is-out              { opacity: .5; }
+    .member-row.is-out .guest-name  { text-decoration: line-through; }
+
+    .toggle-btn {
+      font-family: 'Jost', sans-serif;
+      font-size: 9px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      padding: 10px 16px;
       cursor: pointer;
       border-radius: 1px;
-      transition: background .2s, color .2s, border-color .2s;
       white-space: nowrap;
-      border: none;
+      border: 1px solid var(--border);
+      transition: background .2s, color .2s, border-color .2s;
     }
+    .toggle-btn.going { background: var(--green); border-color: var(--green); color: #fff; }
+    .toggle-btn.out   { background: transparent; border-color: var(--border); color: var(--muted); }
 
-    .confirm-btn {
+    .group-confirm {
+      width: 100%;
+      margin-top: 18px;
+      padding: 16px;
+      font-family: 'Jost', sans-serif;
+      font-size: 11px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
       background: var(--dark);
       color: var(--ivory);
+      border: none;
+      border-radius: 1px;
+      cursor: pointer;
+      transition: background .2s;
     }
-    .confirm-btn:hover:not(:disabled)  { background: var(--gold); }
-    .confirm-btn.is-confirmed          { background: var(--green); cursor: default; }
+    .group-confirm:hover { background: var(--gold); }
 
-    .decline-btn {
-      background: transparent;
-      color: var(--muted);
-      border: 1px solid var(--border);
-      padding: 10px 14px;
+    /* Pantalla de confirmación */
+    .rsvp-done {
+      text-align: center;
+      padding: 40px 22px;
+      border: 1px solid var(--green);
+      background: #f7fbf8;
+      border-radius: 1px;
+      animation: doneIn .45s ease;
+    }
+    .rsvp-done.is-decline { border-color: var(--border); background: #fff; }
+    @keyframes doneIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: none; }
+    }
+    .rsvp-done-icon  { font-size: 42px; line-height: 1; }
+    .rsvp-done-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 34px;
+      font-weight: 400;
+      color: var(--dark);
+      margin: 12px 0 8px;
+    }
+    .rsvp-done-sub {
       font-size: 13px;
-      letter-spacing: 0;
+      color: var(--muted);
+      line-height: 1.7;
+      max-width: 340px;
+      margin: 0 auto;
     }
-    .decline-btn:hover:not(:disabled)  { border-color: #C47B8E; color: #C47B8E; }
-    .decline-btn.is-declined           { background: #C47B8E; border-color: #C47B8E; color: #fff; cursor: default; }
-
-    .guest-card.is-declined .confirm-btn:not(.is-confirmed) {
-      background: #d6d0c8;
-      color: rgba(28,25,23,.4);
-      opacity: .5;
+    .rsvp-cal {
+      display: inline-block;
+      margin-top: 24px;
+      padding: 15px 30px;
+      font-family: 'Jost', sans-serif;
+      font-size: 10px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      background: var(--gold);
+      color: #fff;
+      text-decoration: none;
+      border-radius: 1px;
+      transition: background .2s;
     }
-
-    .guest-card:disabled *,
-    .confirm-btn:disabled,
-    .decline-btn:disabled              { opacity: .6; cursor: default; }
+    .rsvp-cal:hover { background: var(--dark); }
+    .rsvp-change {
+      display: block;
+      margin: 18px auto 0;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: 'Jost', sans-serif;
+      font-size: 10px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      text-decoration: underline;
+      cursor: pointer;
+    }
 
     .no-results {
       padding: 28px 16px;
@@ -448,6 +511,15 @@
       font-family: 'Cormorant Garamond', serif;
       font-style: italic;
       font-size: 20px;
+    }
+
+    .rsvp-deadline {
+      margin-top: 18px;
+      font-family: 'Jost', sans-serif;
+      font-size: 12px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--gold);
     }
 
     .rsvp-hint {
@@ -701,6 +773,7 @@
     <p class="section-label fade-in">Confirmación de asistencia</p>
     <div class="gold-rule fade-in" style="margin-left:auto;margin-right:auto;"></div>
     <h2 class="section-title fade-in">¿Venís a<br><em>festejar</em>?</h2>
+    <p class="rsvp-deadline fade-in">Confirmá antes del 23 de enero 🗓️</p>
 
     <div class="rsvp-form fade-in">
       <input
@@ -717,7 +790,8 @@
       >
       <div class="results-list" id="results-list" role="list"></div>
       <p class="rsvp-hint" id="rsvp-hint">
-        Escribí tu nombre o apellido para encontrarte en la lista de invitados.
+        Por favor confirmá tu asistencia antes del 23 de enero.
+        Si podés antes, mucho mejor :)
       </p>
     </div>
   </div>
@@ -764,6 +838,10 @@
 
   // Hora del evento en Buenos Aires (UTC-3)
   const EVENT_DATE = new Date('2027-01-30T21:00:00-03:00');
+
+  // Fecha límite para confirmar asistencia (fin del 23/01/2027, hora ARG)
+  const RSVP_DEADLINE = new Date('2027-01-23T23:59:59-03:00');
+  const rsvpClosed = Date.now() > RSVP_DEADLINE;
 
   // ── LISTA DE INVITADOS ───────────────────────────────────
   // Se carga desde invitados.csv (columnas: grupo;nombre). Las filas con el
@@ -820,6 +898,29 @@
   const confirmed = new Set(JSON.parse(localStorage.getItem('rsvp_confirmed') || '[]'));
   const declined  = new Set(JSON.parse(localStorage.getItem('rsvp_declined')  || '[]'));
 
+  // Intención local (name -> true=viene / false=no viene) y grupos mostrados
+  let intent = {};
+  let currentGroups = [];
+
+  // Link "Agregar al calendario" (.ics universal: Google, Apple, Outlook).
+  // 30/01/2027 21:00 → 31/01/2027 05:00 (ART, UTC-3), expresado en UTC.
+  const CAL_HREF = (function () {
+    const ics = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Emilia 50//RSVP//ES', 'CALSCALE:GREGORIAN',
+      'BEGIN:VEVENT',
+      'UID:emilia-50-2027@invitacion',
+      'DTSTAMP:20270101T000000Z',
+      'DTSTART:20270131T000000Z',
+      'DTEND:20270131T080000Z',
+      'SUMMARY:Fiesta de 50 · Emilia',
+      'LOCATION:Club del Progreso\\, Calle 25 N° 523\\, Mercedes\\, Buenos Aires',
+      'DESCRIPTION:¡Te esperamos para festejar los 50 de Emilia!',
+      'END:VEVENT', 'END:VCALENDAR'
+    ].join('\r\n');
+    try { return URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); }
+    catch (e) { return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics); }
+  })();
+
   function normalize(str) {
     return str.toLowerCase()
       .normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -829,15 +930,14 @@
   function search(q) {
     if (!q || q.trim().length < 2) return [];
     const nq = normalize(q.trim());
-    const matches = [];
-    const companions = [];
+    const groups = [];
     for (const group of GUEST_LIST) {
       const hits = group.filter(name => normalize(name).includes(nq));
       if (!hits.length) continue;
-      matches.push(...hits);
-      companions.push(...group.filter(name => !normalize(name).includes(nq)));
+      const others = group.filter(name => !normalize(name).includes(nq));
+      groups.push([...hits, ...others]); // coincidencias primero, resto del grupo después
     }
-    return [...matches, ...companions];
+    return groups;
   }
 
   function sendToSheet(action, name) {
@@ -846,59 +946,134 @@
     }
   }
 
-  function doConfirm(name, btn) {
-    const card = btn.closest('.guest-card');
-    confirmed.add(name); declined.delete(name);
+  function esc(s) { return s.replace(/'/g, "\\'"); }
+
+  function saveState() {
     localStorage.setItem('rsvp_confirmed', JSON.stringify([...confirmed]));
     localStorage.setItem('rsvp_declined',  JSON.stringify([...declined]));
-    sendToSheet('confirm', name);
-
-    card.querySelector('.confirm-btn').classList.add('is-confirmed');
-    card.querySelector('.confirm-btn').textContent = '¡Confirmado! ✓';
-    card.querySelector('.decline-btn').classList.remove('is-declined');
-    card.classList.add('is-confirmed');
-    card.classList.remove('is-declined');
   }
 
-  function doDecline(name, btn) {
-    const card = btn.closest('.guest-card');
-    declined.add(name); confirmed.delete(name);
-    localStorage.setItem('rsvp_declined',  JSON.stringify([...declined]));
-    localStorage.setItem('rsvp_confirmed', JSON.stringify([...confirmed]));
-    sendToSheet('decline', name);
-
-    card.querySelector('.confirm-btn').classList.remove('is-confirmed');
-    card.querySelector('.confirm-btn').textContent = 'Confirmar';
-    card.querySelector('.decline-btn').classList.add('is-declined');
-    card.classList.add('is-declined');
-    card.classList.remove('is-confirmed');
+  function confirmLabel(group) {
+    const going = group.filter(n => intent[n]).length;
+    if (going === 0) return 'Avisar que no van';
+    if (group.length === 1) return 'Confirmar asistencia';
+    return 'Confirmar (' + going + (going === 1 ? ' persona' : ' personas') + ')';
   }
 
-  function render(names) {
+  // Cambia una persona entre "viene" / "no viene" antes de confirmar
+  function toggleMember(name, btn) {
+    intent[name] = !intent[name];
+    const row = btn.closest('.member-row');
+    row.classList.toggle('is-out', !intent[name]);
+    btn.classList.toggle('going', intent[name]);
+    btn.classList.toggle('out',  !intent[name]);
+    btn.textContent = intent[name] ? 'Viene ✓' : 'No viene';
+    const block = btn.closest('.group-block');
+    const gi = +block.dataset.gi;
+    block.querySelector('.group-confirm').textContent = confirmLabel(currentGroups[gi]);
+  }
+
+  // Confirma todo el grupo de una (los marcados "no viene" se guardan como No)
+  function confirmGroup(gi) {
+    if (rsvpClosed) return;
+    const group = currentGroups[gi];
+    let anyGoing = false;
+    for (const name of group) {
+      if (intent[name]) {
+        confirmed.add(name); declined.delete(name); sendToSheet('confirm', name);
+        anyGoing = true;
+      } else {
+        declined.add(name); confirmed.delete(name); sendToSheet('decline', name);
+      }
+    }
+    saveState();
+    showResult(anyGoing);
+  }
+
+  function showResult(going) {
+    const list = document.getElementById('results-list');
+    if (going) {
+      list.innerHTML =
+        '<div class="rsvp-done">' +
+          '<div class="rsvp-done-icon">🎉</div>' +
+          '<h3 class="rsvp-done-title">¡Listo! Te esperamos.</h3>' +
+          '<p class="rsvp-done-sub">Guardamos tu confirmación. Nos vemos el sábado 30 de enero a las 21 hs.</p>' +
+          '<a class="rsvp-cal" href="' + CAL_HREF + '" download="fiesta-emilia-50.ics">Agregar al calendario</a>' +
+          '<button class="rsvp-change" onclick="resetSearch()">Cambiar mi respuesta</button>' +
+        '</div>';
+    } else {
+      list.innerHTML =
+        '<div class="rsvp-done is-decline">' +
+          '<div class="rsvp-done-icon">💛</div>' +
+          '<h3 class="rsvp-done-title">¡Gracias por avisar!</h3>' +
+          '<p class="rsvp-done-sub">Te vamos a extrañar. Si cambia algo, podés volver a confirmar cuando quieras.</p>' +
+          '<button class="rsvp-change" onclick="resetSearch()">Cambiar mi respuesta</button>' +
+        '</div>';
+    }
+  }
+
+  function resetSearch() {
+    const input = document.getElementById('search-input');
+    input.value = '';
+    document.getElementById('results-list').innerHTML = '';
+    document.getElementById('rsvp-hint').style.display = '';
+    input.focus();
+  }
+
+  // Cartel cuando el plazo para confirmar ya cerró (oculta el buscador)
+  function showClosed() {
+    const input = document.getElementById('search-input');
+    if (input) input.style.display = 'none';
+    document.getElementById('rsvp-hint').style.display = 'none';
+    document.getElementById('results-list').innerHTML =
+      '<div class="rsvp-done is-decline">' +
+        '<div class="rsvp-done-icon">🗓️</div>' +
+        '<h3 class="rsvp-done-title">El plazo para confirmar cerró el 23 de enero.</h3>' +
+        '<p class="rsvp-done-sub">Si necesitás avisar algo, escribile a Emilia.</p>' +
+      '</div>';
+  }
+
+  function render(groups) {
+    if (rsvpClosed) { showClosed(); return; }
+    currentGroups = groups;
     const list = document.getElementById('results-list');
     const hint = document.getElementById('rsvp-hint');
     hint.style.display = 'none';
 
-    if (!names.length) {
+    if (!groups.length) {
       list.innerHTML = '<div class="no-results">No encontramos ese nombre en la lista</div>';
       return;
     }
 
-    list.innerHTML = names.map(name => {
-      const ok  = confirmed.has(name);
-      const no  = declined.has(name);
-      const done = ok || no;
-      const s = name.replace(/'/g, "\\'");
-      return `
-        <div class="guest-card${ok ? ' is-confirmed' : no ? ' is-declined' : ''}" role="listitem">
-          <span class="guest-name">${name}</span>
-          <div class="card-actions">
-            <button class="confirm-btn${ok ? ' is-confirmed' : ''}"
-              onclick="doConfirm('${s}', this)">${ok ? '¡Confirmado! ✓' : 'Confirmar'}</button>
-            <button class="decline-btn${no ? ' is-declined' : ''}"
-              onclick="doDecline('${s}', this)" aria-label="No puedo ir">✕</button>
-          </div>
-        </div>`;
+    // Intención por defecto: todos vienen, salvo quien ya había rechazado
+    intent = {};
+    for (const group of groups) {
+      for (const name of group) intent[name] = !declined.has(name);
+    }
+
+    list.innerHTML = groups.map((group, gi) => {
+      const rows = group.map(name => {
+        const going = intent[name];
+        return '' +
+          '<div class="member-row' + (going ? '' : ' is-out') + '" role="listitem">' +
+            '<span class="guest-name">' + name + '</span>' +
+            '<button class="toggle-btn ' + (going ? 'going' : 'out') + '"' +
+              ' onclick="toggleMember(\'' + esc(name) + '\', this)"' +
+              ' aria-label="Marcar si viene o no">' +
+              (going ? 'Viene ✓' : 'No viene') +
+            '</button>' +
+          '</div>';
+      }).join('');
+      const header = group.length > 1
+        ? '<p class="group-label">Tu grupo · ' + group.length + ' personas</p>'
+        : '';
+      return '' +
+        '<div class="group-block" data-gi="' + gi + '" role="list">' +
+          header + rows +
+          '<button class="group-confirm" onclick="confirmGroup(' + gi + ')">' +
+            confirmLabel(group) +
+          '</button>' +
+        '</div>';
     }).join('');
   }
 
@@ -913,6 +1088,9 @@
     }
     debounce = setTimeout(() => render(search(v)), 180);
   });
+
+  // Si el plazo ya venció, mostrar el cartel y ocultar el buscador desde el inicio
+  if (rsvpClosed) showClosed();
 
   // ── SCROLL FX ───────────────────────────────────────────
   const fadeObs = new IntersectionObserver(entries => {

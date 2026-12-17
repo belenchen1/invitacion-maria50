@@ -42,6 +42,16 @@
 // Nombre de la hoja dentro del Google Spreadsheet
 var SHEET_NAME = 'Invitados';
 
+// Fecha límite para confirmar: fin del 23/01/2027 (hora de Argentina, UTC-3)
+var RSVP_DEADLINE = new Date('2027-01-23T23:59:59-03:00');
+
+/**
+ * ¿Ya cerró el plazo para confirmar?
+ */
+function isClosed() {
+  return new Date().getTime() > RSVP_DEADLINE.getTime();
+}
+
 /**
  * Manejador principal de peticiones GET.
  * Parámetros de query:
@@ -54,12 +64,10 @@ function doGet(e) {
   var result;
 
   try {
-    if (action === 'confirm') {
+    if (action === 'confirm' || action === 'decline') {
       if (!params.name) throw new Error('Falta el parámetro "name"');
-      result = setGuestStatus(params.name, 'Si');
-    } else if (action === 'decline') {
-      if (!params.name) throw new Error('Falta el parámetro "name"');
-      result = setGuestStatus(params.name, 'No');
+      if (isClosed()) throw new Error('El plazo para confirmar cerró el 23 de enero');
+      result = setGuestStatus(params.name, action === 'confirm' ? 'Si' : 'No');
     } else {
       result = listGuests();
     }
