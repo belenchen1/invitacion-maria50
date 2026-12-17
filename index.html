@@ -415,20 +415,33 @@
     .member-row.is-out              { opacity: .5; }
     .member-row.is-out .guest-name  { text-decoration: line-through; }
 
-    .toggle-btn {
-      font-family: 'Jost', sans-serif;
-      font-size: 9px;
-      letter-spacing: .18em;
-      text-transform: uppercase;
-      padding: 10px 16px;
-      cursor: pointer;
-      border-radius: 1px;
-      white-space: nowrap;
+    /* Control partido ✓ / ✕ (viene / no viene) */
+    .seg-toggle {
+      display: inline-flex;
+      flex-shrink: 0;
       border: 1px solid var(--border);
-      transition: background .2s, color .2s, border-color .2s;
+      border-radius: 2px;
+      overflow: hidden;
     }
-    .toggle-btn.going { background: var(--green); border-color: var(--green); color: #fff; }
-    .toggle-btn.out   { background: transparent; border-color: var(--border); color: var(--muted); }
+    .seg {
+      width: 52px;
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      line-height: 1;
+      cursor: pointer;
+      border: none;
+      background: #EDE7DE;
+      color: #B9AE9F;
+      transition: background .15s, color .15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .seg + .seg { border-left: 1px solid var(--border); }
+    .seg:hover:not(.on)   { color: var(--dark); }
+    .seg-yes.on { background: var(--green); color: #fff; }
+    .seg-no.on  { background: #CB5B5B; color: #fff; }
 
     .group-confirm {
       width: 100%;
@@ -960,14 +973,17 @@
     return 'Confirmar (' + going + (going === 1 ? ' persona' : ' personas') + ')';
   }
 
-  // Cambia una persona entre "viene" / "no viene" antes de confirmar
-  function toggleMember(name, btn) {
-    intent[name] = !intent[name];
-    const row = btn.closest('.member-row');
-    row.classList.toggle('is-out', !intent[name]);
-    btn.classList.toggle('going', intent[name]);
-    btn.classList.toggle('out',  !intent[name]);
-    btn.textContent = intent[name] ? 'Viene ✓' : 'No viene';
+  // Marca a una persona como "viene" (going=true) o "no viene" (going=false)
+  function setMember(name, going, btn) {
+    intent[name] = going;
+    const toggle = btn.closest('.seg-toggle');
+    const yes = toggle.querySelector('.seg-yes');
+    const no  = toggle.querySelector('.seg-no');
+    yes.classList.toggle('on', going);
+    no.classList.toggle('on', !going);
+    yes.setAttribute('aria-pressed', going ? 'true' : 'false');
+    no.setAttribute('aria-pressed', going ? 'false' : 'true');
+    btn.closest('.member-row').classList.toggle('is-out', !going);
     const block = btn.closest('.group-block');
     const gi = +block.dataset.gi;
     block.querySelector('.group-confirm').textContent = confirmLabel(currentGroups[gi]);
@@ -1054,14 +1070,16 @@
     list.innerHTML = groups.map((group, gi) => {
       const rows = group.map(name => {
         const going = intent[name];
+        const s = esc(name);
         return '' +
           '<div class="member-row' + (going ? '' : ' is-out') + '" role="listitem">' +
             '<span class="guest-name">' + name + '</span>' +
-            '<button class="toggle-btn ' + (going ? 'going' : 'out') + '"' +
-              ' onclick="toggleMember(\'' + esc(name) + '\', this)"' +
-              ' aria-label="Marcar si viene o no">' +
-              (going ? 'Viene ✓' : 'No viene') +
-            '</button>' +
+            '<div class="seg-toggle" role="group" aria-label="¿' + name + ' viene?">' +
+              '<button class="seg seg-yes' + (going ? ' on' : '') + '"' +
+                ' onclick="setMember(\'' + s + '\', true, this)" aria-label="Viene" aria-pressed="' + (going ? 'true' : 'false') + '">✓</button>' +
+              '<button class="seg seg-no' + (going ? '' : ' on') + '"' +
+                ' onclick="setMember(\'' + s + '\', false, this)" aria-label="No viene" aria-pressed="' + (going ? 'false' : 'true') + '">✕</button>' +
+            '</div>' +
           '</div>';
       }).join('');
       const header = group.length > 1
