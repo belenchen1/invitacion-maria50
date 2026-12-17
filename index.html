@@ -443,10 +443,11 @@
     .seg-yes.on { background: var(--green); color: #fff; }
     .seg-no.on  { background: #CB5B5B; color: #fff; }
 
+    /* "Confirmar a todos": atajo, arriba de los nombres */
     .group-confirm {
       width: 100%;
-      margin-top: 18px;
-      padding: 16px;
+      margin: 12px 0 20px;
+      padding: 15px;
       font-family: 'Jost', sans-serif;
       font-size: 11px;
       letter-spacing: .22em;
@@ -459,6 +460,38 @@
       transition: background .2s;
     }
     .group-confirm:hover { background: var(--gold); }
+
+    /* Pie del grupo: resumen + botón "Listo" */
+    .group-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+    .group-summary {
+      font-family: 'Jost', sans-serif;
+      font-size: 11px;
+      letter-spacing: .04em;
+      color: var(--muted);
+    }
+    .group-done {
+      flex-shrink: 0;
+      font-family: 'Jost', sans-serif;
+      font-size: 10px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      padding: 12px 26px;
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 1px;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .group-done:hover { background: var(--dark); }
 
     /* Pantalla de confirmación */
     .rsvp-done {
@@ -915,8 +948,7 @@
   const confirmed = new Set(JSON.parse(localStorage.getItem('rsvp_confirmed') || '[]'));
   const declined  = new Set(JSON.parse(localStorage.getItem('rsvp_declined')  || '[]'));
 
-  // Intención local (name -> true=viene / false=no viene) y grupos mostrados
-  let intent = {};
+  // Grupos actualmente mostrados (para refrescar la tarjeta tras cada cambio)
   let currentGroups = [];
 
   // Link "Agregar al calendario" (.ics universal: Google, Apple, Outlook).
@@ -970,75 +1002,75 @@
     localStorage.setItem('rsvp_declined',  JSON.stringify([...declined]));
   }
 
-  function confirmLabel(group) {
-    const going = group.filter(n => intent[n]).length;
-    if (going === 0) return 'Avisar que no van';
-    if (group.length === 1) return 'Confirmar asistencia';
-    return 'Confirmar (' + going + (going === 1 ? ' persona' : ' personas') + ')';
+  // Estado persistido de una persona: 'yes' | 'no' | 'none' (sin responder)
+  function stateOf(name) {
+    if (confirmed.has(name)) return 'yes';
+    if (declined.has(name)) return 'no';
+    return 'none';
   }
 
-  // Marca a una persona como "viene" (going=true) o "no viene" (going=false)
-  function setMember(name, going, btn) {
-    intent[name] = going;
-    const toggle = btn.closest('.seg-toggle');
-    const yes = toggle.querySelector('.seg-yes');
-    const no  = toggle.querySelector('.seg-no');
-    yes.classList.toggle('on', going);
-    no.classList.toggle('on', !going);
-    yes.setAttribute('aria-pressed', going ? 'true' : 'false');
-    no.setAttribute('aria-pressed', going ? 'false' : 'true');
-    btn.closest('.member-row').classList.toggle('is-out', !going);
-    const block = btn.closest('.group-block');
-    const gi = +block.dataset.gi;
-    block.querySelector('.group-confirm').textContent = confirmLabel(currentGroups[gi]);
+  function counts(group) {
+    var yes = 0, no = 0, none = 0;
+    for (const n of group) {
+      const st = stateOf(n);
+      if (st === 'yes') yes++; else if (st === 'no') no++; else none++;
+    }
+    return { yes: yes, no: no, none: none };
   }
 
-  // Confirma todo el grupo de una (los marcados "no viene" se guardan como No)
-  function confirmGroup(gi) {
+  function summaryText(group) {
+    const c = counts(group);
+    const parts = [c.yes + (c.yes === 1 ? ' va' : ' van')];
+    if (c.no) parts.push(c.no + ' no');
+    if (c.none) parts.push(c.none + ' sin responder');
+    return parts.join(' · ');
+  }
+
+  // Marca a UNA persona (confirmar/rechazar); guarda al instante. El individual manda.
+  function setMember(name, st) {
+    if (rsvpClosed) return;
+    if (st === 'yes') { confirmed.add(name); declined.delete(name); sendToSheet('confirm', name); }
+    else { declined.add(name); confirmed.delete(name); sendToSheet('decline', name); }
+    saveState();
+    render(currentGroups); // refresca la tarjeta
+  }
+
+  // Atajo: confirma a todo el grupo pero RESPETA a quien ya marcó ✕
+  function confirmAll(gi) {
     if (rsvpClosed) return;
     const group = currentGroups[gi];
-    let anyGoing = false;
     for (const name of group) {
-      if (intent[name]) {
-        confirmed.add(name); declined.delete(name); sendToSheet('confirm', name);
-        anyGoing = true;
-      } else {
-        declined.add(name); confirmed.delete(name); sendToSheet('decline', name);
-      }
+      if (!declined.has(name)) { confirmed.add(name); sendToSheet('confirm', name); }
     }
     saveState();
-    showResult(anyGoing);
+    render(currentGroups);
   }
 
-  function showResult(going) {
+  // Pantalla de éxito (o de "gracias por avisar") con botón sutil para volver a la tarjeta
+  function finish(gi) {
+    const group = currentGroups[gi];
     const list = document.getElementById('results-list');
-    if (going) {
+    if (counts(group).yes > 0) {
       list.innerHTML =
         '<div class="rsvp-done">' +
           '<div class="rsvp-done-icon">🎉</div>' +
           '<h3 class="rsvp-done-title">¡Listo! Te esperamos.</h3>' +
-          '<p class="rsvp-done-sub">Guardamos tu confirmación. Nos vemos el sábado 30 de enero a las 21 hs.</p>' +
+          '<p class="rsvp-done-sub">' + summaryText(group) + '. Nos vemos el sábado 30 de enero a las 21 hs.</p>' +
           '<a class="rsvp-cal" href="' + CAL_HREF + '" download="fiesta-emilia-50.ics">Agregar al calendario</a>' +
-          '<button class="rsvp-change" onclick="resetSearch()">Cambiar mi respuesta</button>' +
+          '<button class="rsvp-change" onclick="backToCard()">← Volver y editar mi respuesta</button>' +
         '</div>';
     } else {
       list.innerHTML =
         '<div class="rsvp-done is-decline">' +
           '<div class="rsvp-done-icon">💛</div>' +
           '<h3 class="rsvp-done-title">¡Gracias por avisar!</h3>' +
-          '<p class="rsvp-done-sub">Te vamos a extrañar. Si cambia algo, podés volver a confirmar cuando quieras.</p>' +
-          '<button class="rsvp-change" onclick="resetSearch()">Cambiar mi respuesta</button>' +
+          '<p class="rsvp-done-sub">Te vamos a extrañar. Si cambia algo, podés volver cuando quieras.</p>' +
+          '<button class="rsvp-change" onclick="backToCard()">← Volver y editar mi respuesta</button>' +
         '</div>';
     }
   }
 
-  function resetSearch() {
-    const input = document.getElementById('search-input');
-    input.value = '';
-    document.getElementById('results-list').innerHTML = '';
-    document.getElementById('rsvp-hint').style.display = '';
-    input.focus();
-  }
+  function backToCard() { render(currentGroups); }
 
   // Cartel cuando el plazo para confirmar ya cerró (oculta el buscador)
   function showClosed() {
@@ -1065,36 +1097,39 @@
       return;
     }
 
-    // Intención por defecto: todos vienen, salvo quien ya había rechazado
-    intent = {};
-    for (const group of groups) {
-      for (const name of group) intent[name] = !declined.has(name);
-    }
-
     list.innerHTML = groups.map((group, gi) => {
+      const multi = group.length > 1;
+      const header = multi ? '<p class="group-label">Tu grupo · ' + group.length + ' personas</p>' : '';
+      const allBtn = multi ? '<button class="group-confirm" onclick="confirmAll(' + gi + ')">Confirmar a todos</button>' : '';
+
       const rows = group.map(name => {
-        const going = intent[name];
+        const st = stateOf(name);
         const s = esc(name);
         return '' +
-          '<div class="member-row' + (going ? '' : ' is-out') + '" role="listitem">' +
+          '<div class="member-row' + (st === 'no' ? ' is-out' : '') + '" role="listitem">' +
             '<span class="guest-name">' + name + '</span>' +
             '<div class="seg-toggle" role="group" aria-label="¿' + name + ' viene?">' +
-              '<button class="seg seg-yes' + (going ? ' on' : '') + '"' +
-                ' onclick="setMember(\'' + s + '\', true, this)" aria-label="Viene" aria-pressed="' + (going ? 'true' : 'false') + '">✓</button>' +
-              '<button class="seg seg-no' + (going ? '' : ' on') + '"' +
-                ' onclick="setMember(\'' + s + '\', false, this)" aria-label="No viene" aria-pressed="' + (going ? 'false' : 'true') + '">✕</button>' +
+              '<button class="seg seg-yes' + (st === 'yes' ? ' on' : '') + '"' +
+                ' onclick="setMember(\'' + s + '\', \'yes\')" aria-label="Viene" aria-pressed="' + (st === 'yes' ? 'true' : 'false') + '">✓</button>' +
+              '<button class="seg seg-no' + (st === 'no' ? ' on' : '') + '"' +
+                ' onclick="setMember(\'' + s + '\', \'no\')" aria-label="No viene" aria-pressed="' + (st === 'no' ? 'true' : 'false') + '">✕</button>' +
             '</div>' +
           '</div>';
       }).join('');
-      const header = group.length > 1
-        ? '<p class="group-label">Tu grupo · ' + group.length + ' personas</p>'
+
+      const c = counts(group);
+      const footer = (c.yes + c.no > 0)
+        ? '<div class="group-footer">' +
+            '<span class="group-summary">' + summaryText(group) + '</span>' +
+            '<button class="group-done" onclick="finish(' + gi + ')">Listo</button>' +
+          '</div>'
         : '';
+
       return '' +
         '<div class="group-block" data-gi="' + gi + '" role="list">' +
-          header + rows +
-          '<button class="group-confirm" onclick="confirmGroup(' + gi + ')">' +
-            confirmLabel(group) +
-          '</button>' +
+          header + allBtn +
+          '<div class="members">' + rows + '</div>' +
+          footer +
         '</div>';
     }).join('');
   }
