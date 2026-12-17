@@ -461,29 +461,19 @@
     }
     .group-confirm:hover { background: var(--gold); }
 
-    /* Pie del grupo: resumen + botón "Listo" */
+    /* Pie del grupo: botón "Listo" (recién acá se guarda) */
     .group-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
       margin-top: 18px;
       padding-top: 18px;
       border-top: 1px solid var(--border);
     }
-    .group-summary {
+    .group-done {
+      width: 100%;
       font-family: 'Jost', sans-serif;
       font-size: 11px;
-      letter-spacing: .04em;
-      color: var(--muted);
-    }
-    .group-done {
-      flex-shrink: 0;
-      font-family: 'Jost', sans-serif;
-      font-size: 10px;
       letter-spacing: .22em;
       text-transform: uppercase;
-      padding: 12px 26px;
+      padding: 15px;
       background: var(--green);
       color: #fff;
       border: none;
@@ -507,7 +497,7 @@
       from { opacity: 0; transform: translateY(10px); }
       to   { opacity: 1; transform: none; }
     }
-    .rsvp-done-icon  { font-size: 42px; line-height: 1; }
+    .rsvp-done-mark  { width: 46px; height: 46px; display: block; margin: 0 auto; }
     .rsvp-done-title {
       font-family: 'Cormorant Garamond', serif;
       font-size: 34px;
@@ -989,10 +979,22 @@
     return groups;
   }
 
-  function sendToSheet(action, name) {
-    if (APPS_SCRIPT_URL && APPS_SCRIPT_URL !== 'REPLACE_WITH_YOUR_APPS_SCRIPT_URL') {
-      new Image().src = APPS_SCRIPT_URL + '?action=' + action + '&name=' + encodeURIComponent(name);
-    }
+  // Envía UN cambio a la planilla. El &t evita que el navegador cachee el pedido.
+  function sendOne(action, name, done) {
+    if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL === 'REPLACE_WITH_YOUR_APPS_SCRIPT_URL') { done(); return; }
+    var img = new Image();
+    img.onload = img.onerror = function () { done(); };
+    img.src = APPS_SCRIPT_URL + '?action=' + action + '&name=' + encodeURIComponent(name) + '&t=' + Date.now();
+  }
+
+  // Manda los cambios DE A UNO (en secuencia) para no saturar al Apps Script.
+  function sendQueue(actions) {
+    var i = 0;
+    (function next() {
+      if (i >= actions.length) return;
+      var a = actions[i++];
+      sendOne(a[0], a[1], next);
+    })();
   }
 
   function esc(s) { return s.replace(/'/g, "\\'"); }
@@ -1002,73 +1004,82 @@
     localStorage.setItem('rsvp_declined',  JSON.stringify([...declined]));
   }
 
-  // Estado persistido de una persona: 'yes' | 'no' | 'none' (sin responder)
+  // Estado GUARDADO de una persona: 'yes' | 'no' | 'none' (sin responder)
   function stateOf(name) {
     if (confirmed.has(name)) return 'yes';
     if (declined.has(name)) return 'no';
     return 'none';
   }
 
-  function counts(group) {
-    var yes = 0, no = 0, none = 0;
-    for (const n of group) {
-      const st = stateOf(n);
-      if (st === 'yes') yes++; else if (st === 'no') no++; else none++;
-    }
-    return { yes: yes, no: no, none: none };
+  // Estado EN EDICIÓN (todavía sin guardar); arranca del estado guardado.
+  var pending = {};
+  function pendingOf(name) { return (name in pending) ? pending[name] : stateOf(name); }
+
+  function pendingCounts(group) {
+    var yes = 0, no = 0;
+    for (const n of group) { const st = pendingOf(n); if (st === 'yes') yes++; else if (st === 'no') no++; }
+    return { yes: yes, no: no };
   }
 
-  function summaryText(group) {
-    const c = counts(group);
-    const parts = [c.yes + (c.yes === 1 ? ' va' : ' van')];
-    if (c.no) parts.push(c.no + ' no');
-    if (c.none) parts.push(c.none + ' sin responder');
-    return parts.join(' · ');
-  }
-
-  // Marca a UNA persona (confirmar/rechazar); guarda al instante. El individual manda.
-  // Si se toca la opción ya marcada, se DESMARCA (vuelve a "sin responder").
+  // Un toque cambia solo el estado EN EDICIÓN (NO se guarda hasta "Listo").
+  // Tocar la opción ya marcada la DESMARCA (vuelve a "sin responder").
   function setMember(name, st) {
     if (rsvpClosed) return;
-    if (stateOf(name) === st) {
-      confirmed.delete(name); declined.delete(name); sendToSheet('clear', name);
-    } else if (st === 'yes') {
-      confirmed.add(name); declined.delete(name); sendToSheet('confirm', name);
-    } else {
-      declined.add(name); confirmed.delete(name); sendToSheet('decline', name);
-    }
-    saveState();
-    render(currentGroups); // refresca la tarjeta
+    pending[name] = (pendingOf(name) === st) ? 'none' : st;
+    paint();
   }
 
-  // Atajo: confirma a todo el grupo pero RESPETA a quien ya marcó ✕
+  // Atajo: marca a todo el grupo como "viene", pero RESPETA a quien tiene ✕.
   function confirmAll(gi) {
     if (rsvpClosed) return;
+    for (const name of currentGroups[gi]) {
+      if (pendingOf(name) !== 'no') pending[name] = 'yes';
+    }
+    paint();
+  }
+
+  // "Listo": RECIÉN ACÁ se guarda (localStorage + planilla, de a uno).
+  function finish(gi) {
+    if (rsvpClosed) return;
     const group = currentGroups[gi];
+    const actions = [];
     for (const name of group) {
-      if (!declined.has(name)) { confirmed.add(name); sendToSheet('confirm', name); }
+      const p = pendingOf(name);
+      if (p === stateOf(name)) continue; // sin cambios → no reenviar
+      if (p === 'yes') { confirmed.add(name); declined.delete(name); actions.push(['confirm', name]); }
+      else if (p === 'no') { declined.add(name); confirmed.delete(name); actions.push(['decline', name]); }
+      else { confirmed.delete(name); declined.delete(name); actions.push(['clear', name]); }
     }
     saveState();
-    render(currentGroups);
+    sendQueue(actions);
+    showDone(pendingCounts(group).yes > 0);
+  }
+
+  // Icono minimalista de línea (sin colores chillones)
+  function doneMark(kind) {
+    const stroke = kind === 'yes' ? 'var(--gold)' : 'var(--muted)';
+    const inner = kind === 'yes' ? '<path d="M8 12.3l2.8 2.8L16 9"/>' : '<path d="M8.5 12h7"/>';
+    return '<svg class="rsvp-done-mark" viewBox="0 0 24 24" fill="none" stroke="' + stroke +
+      '" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<circle cx="12" cy="12" r="10"/>' + inner + '</svg>';
   }
 
   // Pantalla de éxito (o de "gracias por avisar") con botón sutil para volver a la tarjeta
-  function finish(gi) {
-    const group = currentGroups[gi];
+  function showDone(going) {
     const list = document.getElementById('results-list');
-    if (counts(group).yes > 0) {
+    if (going) {
       list.innerHTML =
         '<div class="rsvp-done">' +
-          '<div class="rsvp-done-icon">🎉</div>' +
+          doneMark('yes') +
           '<h3 class="rsvp-done-title">¡Listo! Te esperamos.</h3>' +
-          '<p class="rsvp-done-sub">' + summaryText(group) + '. Nos vemos el sábado 30 de enero a las 21 hs.</p>' +
+          '<p class="rsvp-done-sub">Nos vemos el sábado 30 de enero a las 21 hs.</p>' +
           '<a class="rsvp-cal" href="' + CAL_HREF + '" download="fiesta-emilia-50.ics">Agregar al calendario</a>' +
           '<button class="rsvp-change" onclick="backToCard()">← Volver y editar mi respuesta</button>' +
         '</div>';
     } else {
       list.innerHTML =
         '<div class="rsvp-done is-decline">' +
-          '<div class="rsvp-done-icon">💛</div>' +
+          doneMark('no') +
           '<h3 class="rsvp-done-title">¡Gracias por avisar!</h3>' +
           '<p class="rsvp-done-sub">Te vamos a extrañar. Si cambia algo, podés volver cuando quieras.</p>' +
           '<button class="rsvp-change" onclick="backToCard()">← Volver y editar mi respuesta</button>' +
@@ -1085,31 +1096,39 @@
     document.getElementById('rsvp-hint').style.display = 'none';
     document.getElementById('results-list').innerHTML =
       '<div class="rsvp-done is-decline">' +
-        '<div class="rsvp-done-icon">🗓️</div>' +
+        doneMark('no') +
         '<h3 class="rsvp-done-title">El plazo para confirmar cerró el 23 de enero.</h3>' +
         '<p class="rsvp-done-sub">Si necesitás avisar algo, escribile a Emilia.</p>' +
       '</div>';
   }
 
+  // Nueva búsqueda: reinicia el estado EN EDICIÓN desde lo guardado.
   function render(groups) {
     if (rsvpClosed) { showClosed(); return; }
     currentGroups = groups;
+    pending = {};
+    for (const g of groups) for (const n of g) pending[n] = stateOf(n);
+    paint();
+  }
+
+  // Dibuja la tarjeta a partir del estado EN EDICIÓN (sin reiniciarlo).
+  function paint() {
     const list = document.getElementById('results-list');
     const hint = document.getElementById('rsvp-hint');
     hint.style.display = 'none';
 
-    if (!groups.length) {
+    if (!currentGroups.length) {
       list.innerHTML = '<div class="no-results">No encontramos ese nombre en la lista</div>';
       return;
     }
 
-    list.innerHTML = groups.map((group, gi) => {
+    list.innerHTML = currentGroups.map((group, gi) => {
       const multi = group.length > 1;
       const header = multi ? '<p class="group-label">Tu grupo · ' + group.length + ' personas</p>' : '';
       const allBtn = multi ? '<button class="group-confirm" onclick="confirmAll(' + gi + ')">Confirmar a todos</button>' : '';
 
       const rows = group.map(name => {
-        const st = stateOf(name);
+        const st = pendingOf(name);
         const s = esc(name);
         return '' +
           '<div class="member-row' + (st === 'no' ? ' is-out' : '') + '" role="listitem">' +
@@ -1123,10 +1142,9 @@
           '</div>';
       }).join('');
 
-      const c = counts(group);
+      const c = pendingCounts(group);
       const footer = (c.yes + c.no > 0)
         ? '<div class="group-footer">' +
-            '<span class="group-summary">' + summaryText(group) + '</span>' +
             '<button class="group-done" onclick="finish(' + gi + ')">Listo</button>' +
           '</div>'
         : '';
