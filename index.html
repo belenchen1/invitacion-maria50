@@ -512,21 +512,41 @@
       max-width: 340px;
       margin: 0 auto;
     }
-    .rsvp-cal {
-      display: inline-block;
-      margin-top: 24px;
-      padding: 15px 30px;
+    .rsvp-cal-label {
+      margin-top: 26px;
       font-family: 'Jost', sans-serif;
       font-size: 10px;
       letter-spacing: .22em;
       text-transform: uppercase;
+      color: var(--muted);
+    }
+    .rsvp-cal-group {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .rsvp-cal {
+      display: inline-block;
+      padding: 14px 24px;
+      font-family: 'Jost', sans-serif;
+      font-size: 10px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
       background: var(--gold);
       color: #fff;
       text-decoration: none;
+      border: 1px solid var(--gold);
       border-radius: 1px;
-      transition: background .2s;
+      transition: background .2s, color .2s;
     }
-    .rsvp-cal:hover { background: var(--dark); }
+    .rsvp-cal:hover { background: var(--dark); border-color: var(--dark); }
+    .rsvp-cal-alt {
+      background: transparent;
+      color: var(--gold);
+    }
+    .rsvp-cal-alt:hover { background: var(--dark); color: #fff; border-color: var(--dark); }
     .rsvp-change {
       display: block;
       margin: 18px auto 0;
@@ -955,14 +975,32 @@
   // Grupos actualmente mostrados (para refrescar la tarjeta tras cada cambio)
   let currentGroups = [];
 
-  // Link "Agregar al calendario": abre Google Calendar con el evento pre-cargado
-  // (una página donde solo hay que tocar "Guardar"), sin descargar ningún archivo.
-  // 30/01/2027 21:00 → 31/01/2027 05:00 (ART, UTC-3), expresado en UTC.
+  // Opciones "Agregar al calendario". Evento: 30/01/2027 21:00 → 31/01/2027 05:00
+  // (ART, UTC-3), expresado en UTC.
+  // 1) Google Calendar: abre la página de guardar, sin descargar nada.
   const CAL_HREF = 'https://calendar.google.com/calendar/render?action=TEMPLATE'
     + '&text=' + encodeURIComponent('Fiesta de 50 · Emilia')
     + '&dates=20270131T000000Z/20270131T080000Z'
     + '&details=' + encodeURIComponent('¡Te esperamos para festejar los 50 de Emilia!')
     + '&location=' + encodeURIComponent('Club del Progreso, Calle 25 N° 523, Mercedes, Buenos Aires');
+
+  // 2) Apple / Outlook: archivo .ics (en iPhone abre directo "Agregar al calendario").
+  const CAL_ICS = (function () {
+    const ics = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Emilia 50//RSVP//ES', 'CALSCALE:GREGORIAN',
+      'BEGIN:VEVENT',
+      'UID:emilia-50-2027@invitacion',
+      'DTSTAMP:20270101T000000Z',
+      'DTSTART:20270131T000000Z',
+      'DTEND:20270131T080000Z',
+      'SUMMARY:Fiesta de 50 · Emilia',
+      'LOCATION:Club del Progreso\\, Calle 25 N° 523\\, Mercedes\\, Buenos Aires',
+      'DESCRIPTION:¡Te esperamos para festejar los 50 de Emilia!',
+      'END:VEVENT', 'END:VCALENDAR'
+    ].join('\r\n');
+    try { return URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); }
+    catch (e) { return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics); }
+  })();
 
   function normalize(str) {
     return str.toLowerCase()
@@ -1077,7 +1115,11 @@
           doneMark('yes') +
           '<h3 class="rsvp-done-title">¡Listo! Te esperamos.</h3>' +
           '<p class="rsvp-done-sub">Nos vemos el sábado 30 de enero a las 21 hs.</p>' +
-          '<a class="rsvp-cal" href="' + CAL_HREF + '" target="_blank" rel="noopener">Agregar al calendario</a>' +
+          '<p class="rsvp-cal-label">Agregar al calendario</p>' +
+          '<div class="rsvp-cal-group">' +
+            '<a class="rsvp-cal" href="' + CAL_HREF + '" target="_blank" rel="noopener">Google Calendar</a>' +
+            '<a class="rsvp-cal rsvp-cal-alt" href="' + CAL_ICS + '" download="fiesta-emilia-50.ics">Apple / Outlook</a>' +
+          '</div>' +
           '<button class="rsvp-change" onclick="backToCard()">← Volver y editar mi respuesta</button>' +
         '</div>';
     } else {
