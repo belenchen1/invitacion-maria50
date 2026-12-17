@@ -64,10 +64,14 @@ function doGet(e) {
   var result;
 
   try {
-    if (action === 'confirm' || action === 'decline') {
+    if (action === 'confirm' || action === 'decline' || action === 'clear') {
       if (!params.name) throw new Error('Falta el parámetro "name"');
       if (isClosed()) throw new Error('El plazo para confirmar cerró el 23 de enero');
-      result = setGuestStatus(params.name, action === 'confirm' ? 'Si' : 'No');
+      if (action === 'clear') {
+        result = clearGuestStatus(params.name);
+      } else {
+        result = setGuestStatus(params.name, action === 'confirm' ? 'Si' : 'No');
+      }
     } else {
       result = listGuests();
     }
@@ -124,6 +128,24 @@ function setGuestStatus(name, status) {
   ws.getRange(lastRow, 2).setValue(status);
   ws.getRange(lastRow, 3).setValue(now);
   return { success: true, name: name, status: status, row: lastRow, note: 'agregado' };
+}
+
+/**
+ * Desmarca a un invitado: deja el nombre pero vacía las columnas
+ * "Confirmado" (B) y "Fecha" (C). Vuelve al estado "sin responder".
+ * Si el nombre no existe, no hace nada (no agrega filas vacías).
+ */
+function clearGuestStatus(name) {
+  var ws = getSheet();
+  var data = ws.getDataRange().getValues();
+  for (var i = 0; i < data.length; i++) {
+    if (String(data[i][0] || '').trim() === name.trim()) {
+      ws.getRange(i + 1, 2).setValue('');
+      ws.getRange(i + 1, 3).setValue('');
+      return { success: true, name: name, status: '', row: i + 1, note: 'limpiado' };
+    }
+  }
+  return { success: true, name: name, status: '', note: 'no encontrado' };
 }
 
 /**

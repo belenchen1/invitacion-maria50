@@ -1027,10 +1027,16 @@
   }
 
   // Marca a UNA persona (confirmar/rechazar); guarda al instante. El individual manda.
+  // Si se toca la opción ya marcada, se DESMARCA (vuelve a "sin responder").
   function setMember(name, st) {
     if (rsvpClosed) return;
-    if (st === 'yes') { confirmed.add(name); declined.delete(name); sendToSheet('confirm', name); }
-    else { declined.add(name); confirmed.delete(name); sendToSheet('decline', name); }
+    if (stateOf(name) === st) {
+      confirmed.delete(name); declined.delete(name); sendToSheet('clear', name);
+    } else if (st === 'yes') {
+      confirmed.add(name); declined.delete(name); sendToSheet('confirm', name);
+    } else {
+      declined.add(name); confirmed.delete(name); sendToSheet('decline', name);
+    }
     saveState();
     render(currentGroups); // refresca la tarjeta
   }
